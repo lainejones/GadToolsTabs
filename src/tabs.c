@@ -1,54 +1,71 @@
-/*
- * PrismNet GUIs: a row of tabs for GadTools windows (see tabs.h).
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Copyright (C) 2026 Laine Jones
+ *
+ * GadToolsTabs: a row of tabs for GadTools windows (see tabs.h).
  *
  *    ____________  __________  ___________
  *   / Interfaces \/ Network  \/ Startup   \
  *  |              -------------------------  <- the page edge
  *
  * The active tab is raised and open at the bottom, joined to the page; the
- * others sit two pixels lower with the page edge under them. Plain
- * Intuition drawing and boolean gadgets: works from OS 2.04.
- * GPL-3.0-only, see LICENSE.
+ * others sit a little lower with the page edge under them. Plain Intuition
+ * drawing and boolean gadgets: works from OS 2.04.
  *
- * PrismRTG: copied unchanged from PrismNet (tools/tabs.c, same author) for
- * PrismPrefs' tabbed window.
+ * From PrismRTG (tools/tabs.c), originally PrismNet. Modified 2026-12-31:
+ * compile-time configuration.
  */
 #include <string.h>
 #include <exec/types.h>
 #include <intuition/intuition.h>
 #include <intuition/screens.h>
 #include <graphics/rastport.h>
+#include <graphics/text.h>
 #include <proto/intuition.h>
 #include <proto/graphics.h>
 
 #include "tabs.h"
 
+static WORD label_width(struct RastPort *rp, const char *s)
+{
+    UWORD len = strlen(s);
+
+    return TextLength(rp, (STRPTR)s, len) + 2 * TABS_PAD_X;
+}
+
+static int clamp_count(int n)
+{
+    return n > TABS_MAX ? TABS_MAX : n;
+}
+
 void tabs_init(struct Tabs *t, struct RastPort *rp, const char **labels, int n,
                UWORD firstid, WORD x, WORD y, WORD w)
 {
-    WORD fh = rp->TxHeight, need = 0, extra, i;
+    WORD need = 0, extra = 0;
+    int i;
 
+    n = clamp_count(n);
     memset(t->gad, 0, sizeof(t->gad));
-    if (n > TABS_MAX) n = TABS_MAX;
     t->labels = labels;
     t->n = n;
     t->firstid = firstid;
     t->x = x;
     t->y = y;
     t->w = w;
-    t->h = fh + 8;
+    t->h = rp->TxHeight + 2 * TABS_PAD_Y;
     if (t->active >= n) t->active = 0;
     for (i = 0; i < n; i++)
-        need += TextLength(rp, (STRPTR)labels[i], strlen(labels[i])) + 20;
-    extra = need < w ? (w - need) / n : 0;  /* share the spare width out */
+        need += label_width(rp, labels[i]);
+    if (TABS_STRETCH && need < w)
+        extra = (w - need) / n;         /* share the spare width out */
     t->tx[0] = x;
     for (i = 0; i < n; i++) {
-        WORD tw = TextLength(rp, (STRPTR)labels[i], strlen(labels[i])) + 20 + extra;
+        WORD tw = label_width(rp, labels[i]) + extra;
         struct Gadget *g = &t->gad[i];
+
         t->tx[i + 1] = t->tx[i] + tw;
         g->LeftEdge = t->tx[i];
         g->TopEdge = y;
-        g->Width = tw - 2;
+        g->Width = tw - TABS_GAP;
         g->Height = t->h;
         g->Flags = GFLG_GADGHNONE;
         g->Activation = GACT_RELVERIFY;
@@ -70,7 +87,7 @@ void tabs_remove(struct Tabs *t, struct Window *win)
         RemoveGList(win, &t->gad[0], t->n);
 }
 
-int tabs_hit(struct Tabs *t, UWORD id)
+int tabs_hit(const struct Tabs *t, UWORD id)
 {
     return id >= t->firstid && id < t->firstid + t->n ? id - t->firstid : -1;
 }
@@ -78,11 +95,14 @@ int tabs_hit(struct Tabs *t, UWORD id)
 void tabs_draw(struct Tabs *t, struct Window *win)
 {
     struct RastPort *rp = win->RPort;
-    struct DrawInfo *dri = GetScreenDrawInfo(win->WScreen);
+    struct DrawInfo *dri;
     UWORD shine = 2, shadow = 1, text = 1, hitext = 2, back = 0;
-    WORD base = t->y + t->h - 1, i;
+    WORD base = t->y + t->h - 1;
+    int i;
 
-    if (dri) {
+    if (t->w < 1)
+        return;
+    if ((dri = GetScreenDrawInfo(win->WScreen))) {
         shine  = dri->dri_Pens[SHINEPEN];
         shadow = dri->dri_Pens[SHADOWPEN];
         text   = dri->dri_Pens[TEXTPEN];
@@ -99,9 +119,11 @@ void tabs_draw(struct Tabs *t, struct Window *win)
 
     for (i = 0; i < t->n; i++) {
         BOOL on = i == t->active;
-        WORD l = t->tx[i], r = t->tx[i + 1] - 3, top = t->y + (on ? 0 : 2);
+        WORD l = t->tx[i], r = t->tx[i + 1] - TABS_GAP - 1;
+        WORD top = t->y + (on ? 0 : TABS_RAISE);
         const char *s = t->labels[i];
-        WORD tw = TextLength(rp, (STRPTR)s, strlen(s));
+        UWORD len = strlen(s);
+        WORD tw = TextLength(rp, (STRPTR)s, len);
 
         if (on) {                       /* open at the bottom: join the page */
             SetAPen(rp, back);
@@ -118,8 +140,8 @@ void tabs_draw(struct Tabs *t, struct Window *win)
         Draw(rp, r, top + 2);
         Draw(rp, r, base - (on ? 0 : 1));
         SetAPen(rp, on ? hitext : text);
-        Move(rp, l + (r - l - tw) / 2, top + 4 + rp->TxBaseline);
-        Text(rp, (STRPTR)s, strlen(s));
+        Move(rp, l + (r - l - tw) / 2, top + TABS_PAD_Y + rp->TxBaseline);
+        Text(rp, (STRPTR)s, len);
     }
     if (dri)
         FreeScreenDrawInfo(win->WScreen, dri);
