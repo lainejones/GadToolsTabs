@@ -45,7 +45,7 @@ tabs_draw(&tabs, win);
   after it too, so permanent buttons belong in a list added earlier.
 - **Keep the values outside the gadgets**, which are gone after a switch. Read
   string and integer gadgets before removing them.
-- **Labels are not copied**: keep them until the window is closed.
+- **Labels and font are not copied**: keep both until the window is closed.
 - **Reserve the GadgetIDs** from `firstid` to `firstid + n - 1`.
 - **To lay out again** (a resized window): `tabs_remove()`, `tabs_init()`,
   `tabs_add()`, `tabs_draw()`.

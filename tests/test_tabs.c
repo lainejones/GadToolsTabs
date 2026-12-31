@@ -21,7 +21,7 @@ static int outside;                     /* pixels drawn right of the limit */
 static int limit = W;
 static UWORD pens[12] = { 0, 0, 'T', '/', '#', 0, 0, '.', 'H' };
 static struct DrawInfo di = { pens };
-static struct TextFont small = { 8, 8, 6 };
+static struct TextFont small = { 8, 8, 6 }, big = { 16, 16, 12 };
 static struct RastPort rport;
 static struct Screen scr;
 static struct Window win = { &rport, &scr, NULL };
@@ -159,12 +159,28 @@ static int test_state_kept(void)        /* bug 4 */
     CHECK(rport.cp_x == 50 && rport.cp_y == 30);
     return 0;
 }
+static int test_state_ignored(void)     /* bug 5 */
+{
+    static char want[H][W + 1];
+    tabs_init(&t, &rport, labels, 4, 100, 4, 2, 280);
+    tabs_draw(&t, &win);
+    memcpy(want, fb, sizeof(fb));
+    reset();
+    tabs_init(&t, &rport, labels, 4, 100, 4, 2, 280);
+    SetFont(&rport, &big);
+    rport.LinePtrn = 0xF0F0;
+    tabs_draw(&t, &win);
+    CHECK(!memcmp(want, fb, sizeof(fb)));
+    return 0;
+}
+
 static const struct { const char *name; int (*fn)(void); } tests[] = {
     { "a normal row", test_normal },
     { "no tabs at all", test_no_tabs },
     { "labels wider than the row", test_too_narrow },
     { "active out of range", test_bad_active },
     { "the window's RastPort is kept", test_state_kept },
+    { "the program's font and line pattern are ignored", test_state_ignored },
 };
 
 int main(int argc, char **argv)

@@ -6,7 +6,7 @@ struct, one font, and sizes its window from the labels.
 
 Reproduce them all on the original with the host tests (no Amiga needed):
 
-    make check TABS_DIR=/path/to/PrismRTG/tools     # four tests fail
+    make check TABS_DIR=/path/to/PrismRTG/tools     # five tests fail
     make check                                      # all pass
 
 ## 1. No tabs: division by zero
@@ -42,3 +42,11 @@ Reproduce them all on the original with the host tests (no Amiga needed):
 - **Result:** the line has the wrong pen. The draw mode and the pen position
   are changed too.
 - **Fix:** it draws through a copy of the RastPort.
+
+## 5. `tabs_draw()` depended on the window's RastPort
+
+- **Reproduce:** set a larger font, or a line pattern with `SetDrPt()`, on
+  `win->RPort` after `tabs_init()`, then `tabs_draw()` (e.g. at a refresh).
+- **Result:** labels in a font the row was not measured for, dashed tab edges.
+- **Fix:** `tabs_init()` remembers the font, and `tabs_draw()` sets it and solid
+  patterns in its copy of the RastPort.

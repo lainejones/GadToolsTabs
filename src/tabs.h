@@ -64,6 +64,7 @@ extern "C" {
 struct Tabs {
     struct Gadget    gad[TABS_MAX];
     const char     **labels;        /* not copied: must stay valid */
+    struct TextFont *font;          /* not opened: must stay open */
     int              n, active;
     UWORD            firstid;       /* GadgetID of tab 0; tab i is firstid + i */
     WORD             x, y, w, h;    /* the tab row; the page starts at y + h */

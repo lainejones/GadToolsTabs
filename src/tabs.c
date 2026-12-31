@@ -20,6 +20,7 @@
 #include <intuition/screens.h>
 #include <graphics/rastport.h>
 #include <graphics/text.h>
+#include <graphics/gfxmacros.h>
 #include <proto/intuition.h>
 #include <proto/graphics.h>
 
@@ -60,6 +61,7 @@ void tabs_init(struct Tabs *t, struct RastPort *rp, const char **labels, int n,
     if (w < n * TAB_LEAST) w = n * TAB_LEAST;
     memset(t->gad, 0, sizeof(t->gad));
     t->labels = labels;
+    t->font = rp->Font;
     t->n = n;
     t->firstid = firstid;
     t->x = x;
@@ -110,7 +112,7 @@ int tabs_hit(const struct Tabs *t, UWORD id)
 
 void tabs_draw(struct Tabs *t, struct Window *win)
 {
-    /* a copy: the program's pens and mode stay its own */
+    /* a copy: the program's pens, mode, font and line pattern stay its own */
     struct RastPort copy = *win->RPort, *rp = &copy;
     struct DrawInfo *dri;
     UWORD shine = 2, shadow = 1, text = 1, hitext = 2, back = 0;
@@ -126,7 +128,10 @@ void tabs_draw(struct Tabs *t, struct Window *win)
         hitext = dri->dri_Pens[HIGHLIGHTTEXTPEN];
         back   = dri->dri_Pens[BACKGROUNDPEN];
     }
+    SetFont(rp, t->font);               /* the one tabs_init measured */
     SetDrMd(rp, JAM1);
+    SetDrPt(rp, 0xFFFF);
+    SetAfPt(rp, NULL, 0);
     SetAPen(rp, back);
     RectFill(rp, t->x, t->y, t->x + t->w - 1, base);
     /* the page edge, from the window's left to right, broken by the active tab */
