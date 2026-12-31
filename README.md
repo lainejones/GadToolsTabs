@@ -33,6 +33,7 @@ tabs_draw(&tabs, win);
 | `IDCMP_REFRESHWINDOW` | `tabs_draw()` between `GT_BeginRefresh()` and `GT_EndRefresh()` |
 | closing | remove the page's gadgets, `tabs_remove()`, then `CloseWindow()` |
 
+`tabs_min_width()` gives the width at which every label fits.
 [examples/tabdemo.c](examples/tabdemo.c) is a complete program.
 
 ### Watch out for
@@ -81,4 +82,4 @@ be under GPL-3.0-compatible terms.
 
 The tab code is copyright (C) 2026 Laine Jones, from PrismRTG (`tools/tabs.c`),
 originally PrismNet. The changes are listed in [BUGFIXES.md](BUGFIXES.md), plus
-the configuration.
+the configuration and `tabs_min_width()`.

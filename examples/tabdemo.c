@@ -134,7 +134,8 @@ static void event_loop(void)
 int main(void)
 {
     struct TextFont *font = NULL;
-    WORD width = 292;
+    struct RastPort mrp;                /* measures before the window is open */
+    WORD width;
     int rc = 20;
 
     IntuitionBase = (struct IntuitionBase *)OpenLibrary((STRPTR)"intuition.library", 37);
@@ -144,6 +145,11 @@ int main(void)
     if (!(scr = LockPubScreen(NULL))) goto out;
     if (!(vi = GetVisualInfo(scr, TAG_END))) goto out;
     if (!(font = OpenFont(scr->Font))) goto out;
+
+    InitRastPort(&mrp);
+    SetFont(&mrp, font);
+    width = tabs_min_width(&mrp, labels, 2);
+    if (width < 292) width = 292;
 
     win = OpenWindowTags(NULL,
         WA_Title, (ULONG)"Tabs",

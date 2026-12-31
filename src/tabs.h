@@ -6,7 +6,7 @@
  * gadget for the click. See README.md.
  *
  * From PrismRTG (tools/tabs.h), originally PrismNet. Modified 2026-12-31:
- * compile-time configuration, the fixes in BUGFIXES.md.
+ * compile-time configuration, tabs_min_width(), the fixes in BUGFIXES.md.
  */
 #ifndef GADTOOLS_TABS_H
 #define GADTOOLS_TABS_H
@@ -70,8 +70,10 @@ struct Tabs {
     WORD             tx[TABS_MAX + 1];
 };
 
+/* The width at which every label fits whole, in rp's font. */
+WORD  tabs_min_width(struct RastPort *rp, const char **labels, int n);
 /* Lay the tabs out across x..x+w-1 at y, in rp's font (which also gives the
- * height).
+ * height). Narrower than tabs_min_width, tabs shrink and labels are cut.
  * Keeps active if it is still a valid tab. Never call it between tabs_add
  * and tabs_remove: it rewrites the gadgets. */
 void  tabs_init(struct Tabs *t, struct RastPort *rp, const char **labels, int n,

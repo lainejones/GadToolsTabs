@@ -2,7 +2,7 @@
  * Host test: tabs.c draws into a character framebuffer. Each test runs in
  * its own process, so a crash fails that test only.
  *     test_tabs          run the tests
- *     test_tabs show     print a normal row */
+ *     test_tabs show     print a normal row and a cramped one */
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
@@ -122,9 +122,27 @@ static int test_no_tabs(void)           /* bug 1 */
     CHECK(tabs_hit(&t, 100) == -1);
     return 0;
 }
+static int test_too_narrow(void)        /* bug 2 */
+{
+    WORD w;
+    int i;
+    for (w = 40; w < 256; w++) {
+        reset();
+        limit = 4 + w;
+        tabs_init(&t, &rport, labels, 4, 100, 4, 2, w);
+        tabs_draw(&t, &win);
+        CHECK(!outside);
+        for (i = 0; i < 4; i++) {
+            CHECK(t.gad[i].Width > 0);
+            CHECK(t.gad[i].LeftEdge + t.gad[i].Width <= limit);
+        }
+    }
+    return 0;
+}
 static const struct { const char *name; int (*fn)(void); } tests[] = {
     { "a normal row", test_normal },
     { "no tabs at all", test_no_tabs },
+    { "labels wider than the row", test_too_narrow },
 };
 
 int main(int argc, char **argv)
@@ -133,6 +151,7 @@ int main(int argc, char **argv)
 
     if (argc > 1 && !strcmp(argv[1], "show")) {
         reset(); tabs_init(&t, &rport, labels, 4, 100, 4, 2, 280); tabs_draw(&t, &win); show();
+        reset(); tabs_init(&t, &rport, labels, 4, 100, 4, 2, 150); tabs_draw(&t, &win); show();
         return 0;
     }
     for (i = 0; i < sizeof(tests) / sizeof(tests[0]); i++) {

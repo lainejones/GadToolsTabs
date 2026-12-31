@@ -12,7 +12,7 @@
  * drawing and boolean gadgets: works from OS 2.04.
  *
  * From PrismRTG (tools/tabs.c), originally PrismNet. Modified 2026-12-31:
- * compile-time configuration, the fixes in BUGFIXES.md.
+ * compile-time configuration, tabs_min_width(), the fixes in BUGFIXES.md.
  */
 #include <string.h>
 #include <exec/types.h>
@@ -24,6 +24,8 @@
 #include <proto/graphics.h>
 
 #include "tabs.h"
+
+#define TAB_LEAST (TABS_GAP + 6)        /* the narrowest tab that can be drawn */
 
 static WORD label_width(struct RastPort *rp, const char *s)
 {
@@ -37,13 +39,25 @@ static int clamp_count(int n)
     return n < 0 ? 0 : n > TABS_MAX ? TABS_MAX : n;
 }
 
-void tabs_init(struct Tabs *t, struct RastPort *rp, const char **labels, int n,
-               UWORD firstid, WORD x, WORD y, WORD w)
+WORD tabs_min_width(struct RastPort *rp, const char **labels, int n)
 {
-    WORD need = 0, extra = 0;
+    WORD need = 0;
     int i;
 
     n = clamp_count(n);
+    for (i = 0; i < n; i++)
+        need += label_width(rp, labels[i]);
+    return need;
+}
+
+void tabs_init(struct Tabs *t, struct RastPort *rp, const char **labels, int n,
+               UWORD firstid, WORD x, WORD y, WORD w)
+{
+    WORD need, extra = 0;
+    int i;
+
+    n = clamp_count(n);
+    if (w < n * TAB_LEAST) w = n * TAB_LEAST;
     memset(t->gad, 0, sizeof(t->gad));
     t->labels = labels;
     t->n = n;
@@ -53,8 +67,7 @@ void tabs_init(struct Tabs *t, struct RastPort *rp, const char **labels, int n,
     t->w = w;
     t->h = rp->TxHeight + 2 * TABS_PAD_Y;
     if (t->active >= n) t->active = 0;
-    for (i = 0; i < n; i++)
-        need += label_width(rp, labels[i]);
+    need = tabs_min_width(rp, labels, n);
     if (TABS_STRETCH && n && need < w)
         extra = (w - need) / n;         /* share the spare width out */
     t->tx[0] = x;
@@ -62,6 +75,9 @@ void tabs_init(struct Tabs *t, struct RastPort *rp, const char **labels, int n,
         WORD tw = label_width(rp, labels[i]) + extra;
         struct Gadget *g = &t->gad[i];
 
+        if (need > w)                   /* too wide: every tab gives its share */
+            tw = TAB_LEAST + (LONG)(tw - TAB_LEAST) * (w - n * TAB_LEAST)
+                             / (need - n * TAB_LEAST);
         t->tx[i + 1] = t->tx[i] + tw;
         g->LeftEdge = t->tx[i];
         g->TopEdge = y;
@@ -120,11 +136,17 @@ void tabs_draw(struct Tabs *t, struct Window *win)
     for (i = 0; i < t->n; i++) {
         BOOL on = i == t->active;
         WORD l = t->tx[i], r = t->tx[i + 1] - TABS_GAP - 1;
-        WORD top = t->y + (on ? 0 : TABS_RAISE);
+        WORD top = t->y + (on ? 0 : TABS_RAISE), room = r - l - 3;
         const char *s = t->labels[i];
         UWORD len = strlen(s);
         WORD tw = TextLength(rp, (STRPTR)s, len);
 
+        if (tw > room) {                /* a shrunk tab: what fits of the label */
+            struct TextExtent te;
+            len = room > 0 ? TextFit(rp, (STRPTR)s, len, &te, NULL, 1,
+                                     room, rp->TxHeight + 1) : 0;
+            tw = len ? TextLength(rp, (STRPTR)s, len) : 0;
+        }
         if (on) {                       /* open at the bottom: join the page */
             SetAPen(rp, back);
             Move(rp, l + 1, base);
@@ -139,9 +161,11 @@ void tabs_draw(struct Tabs *t, struct Window *win)
         Move(rp, r - 1, top + 1);
         Draw(rp, r, top + 2);
         Draw(rp, r, base - (on ? 0 : 1));
-        SetAPen(rp, on ? hitext : text);
-        Move(rp, l + (r - l - tw) / 2, top + TABS_PAD_Y + rp->TxBaseline);
-        Text(rp, (STRPTR)s, len);
+        if (len) {
+            SetAPen(rp, on ? hitext : text);
+            Move(rp, l + (r - l - tw) / 2, top + TABS_PAD_Y + rp->TxBaseline);
+            Text(rp, (STRPTR)s, len);
+        }
     }
     if (dri)
         FreeScreenDrawInfo(win->WScreen, dri);
