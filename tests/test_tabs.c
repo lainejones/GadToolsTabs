@@ -139,10 +139,21 @@ static int test_too_narrow(void)        /* bug 2 */
     }
     return 0;
 }
+static int test_bad_active(void)        /* bug 3 */
+{
+    t.active = -5;
+    tabs_init(&t, &rport, labels, 4, 100, 4, 2, 280);
+    CHECK(t.active == 0);
+    t.active = 2;
+    tabs_init(&t, &rport, labels, 4, 100, 4, 2, 280);
+    CHECK(t.active == 2);
+    return 0;
+}
 static const struct { const char *name; int (*fn)(void); } tests[] = {
     { "a normal row", test_normal },
     { "no tabs at all", test_no_tabs },
     { "labels wider than the row", test_too_narrow },
+    { "active out of range", test_bad_active },
 };
 
 int main(int argc, char **argv)

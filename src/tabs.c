@@ -66,7 +66,7 @@ void tabs_init(struct Tabs *t, struct RastPort *rp, const char **labels, int n,
     t->y = y;
     t->w = w;
     t->h = rp->TxHeight + 2 * TABS_PAD_Y;
-    if (t->active >= n) t->active = 0;
+    if (t->active < 0 || t->active >= n) t->active = 0;
     need = tabs_min_width(rp, labels, n);
     if (TABS_STRETCH && n && need < w)
         extra = (w - need) / n;         /* share the spare width out */

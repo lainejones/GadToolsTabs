@@ -6,7 +6,7 @@ struct, one font, and sizes its window from the labels.
 
 Reproduce them all on the original with the host tests (no Amiga needed):
 
-    make check TABS_DIR=/path/to/PrismRTG/tools     # two tests fail
+    make check TABS_DIR=/path/to/PrismRTG/tools     # three tests fail
     make check                                      # all pass
 
 ## 1. No tabs: division by zero
@@ -27,3 +27,11 @@ Reproduce them all on the original with the host tests (no Amiga needed):
   with `TextFit()` (graphics.library V36). `tabs_min_width()` is new: it gives
   the width at which nothing is cut, to size the window with.
   A row too narrow to draw at all is widened to 8 pixels a tab.
+
+## 3. Negative `active`: no tab selected
+
+- **Reproduce:** `t.active = -5;` (or a `struct Tabs` on the stack, not zeroed),
+  then `tabs_init()`.
+- **Result:** only `active >= n` was checked, so no tab is drawn as active.
+- **Fix:** `tabs_init()` sets any invalid `active` to 0. Still zero the struct:
+  garbage that happens to be a valid index is kept.
