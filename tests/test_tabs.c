@@ -115,8 +115,16 @@ static int test_normal(void)
     CHECK(!win.FirstGadget);
     return 0;
 }
+static int test_no_tabs(void)           /* bug 1 */
+{
+    tabs_init(&t, &rport, labels, 0, 100, 4, 2, 200);
+    tabs_draw(&t, &win);
+    CHECK(tabs_hit(&t, 100) == -1);
+    return 0;
+}
 static const struct { const char *name; int (*fn)(void); } tests[] = {
     { "a normal row", test_normal },
+    { "no tabs at all", test_no_tabs },
 };
 
 int main(int argc, char **argv)

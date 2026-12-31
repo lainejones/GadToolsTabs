@@ -6,7 +6,7 @@
  * gadget for the click. See README.md.
  *
  * From PrismRTG (tools/tabs.h), originally PrismNet. Modified 2026-12-31:
- * compile-time configuration.
+ * compile-time configuration, the fixes in BUGFIXES.md.
  */
 #ifndef GADTOOLS_TABS_H
 #define GADTOOLS_TABS_H

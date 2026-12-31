@@ -12,7 +12,7 @@
  * drawing and boolean gadgets: works from OS 2.04.
  *
  * From PrismRTG (tools/tabs.c), originally PrismNet. Modified 2026-12-31:
- * compile-time configuration.
+ * compile-time configuration, the fixes in BUGFIXES.md.
  */
 #include <string.h>
 #include <exec/types.h>
@@ -34,7 +34,7 @@ static WORD label_width(struct RastPort *rp, const char *s)
 
 static int clamp_count(int n)
 {
-    return n > TABS_MAX ? TABS_MAX : n;
+    return n < 0 ? 0 : n > TABS_MAX ? TABS_MAX : n;
 }
 
 void tabs_init(struct Tabs *t, struct RastPort *rp, const char **labels, int n,
@@ -55,7 +55,7 @@ void tabs_init(struct Tabs *t, struct RastPort *rp, const char **labels, int n,
     if (t->active >= n) t->active = 0;
     for (i = 0; i < n; i++)
         need += label_width(rp, labels[i]);
-    if (TABS_STRETCH && need < w)
+    if (TABS_STRETCH && n && need < w)
         extra = (w - need) / n;         /* share the spare width out */
     t->tx[0] = x;
     for (i = 0; i < n; i++) {

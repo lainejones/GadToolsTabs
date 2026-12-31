@@ -80,4 +80,5 @@ GPL-3.0-only, see [LICENSE](LICENSE). A program distributed with this code must
 be under GPL-3.0-compatible terms.
 
 The tab code is copyright (C) 2026 Laine Jones, from PrismRTG (`tools/tabs.c`),
-originally PrismNet. The compile-time configuration is new.
+originally PrismNet. The changes are listed in [BUGFIXES.md](BUGFIXES.md), plus
+the configuration.
