@@ -6,7 +6,7 @@ struct, one font, and sizes its window from the labels.
 
 Reproduce them all on the original with the host tests (no Amiga needed):
 
-    make check TABS_DIR=/path/to/PrismRTG/tools     # three tests fail
+    make check TABS_DIR=/path/to/PrismRTG/tools     # four tests fail
     make check                                      # all pass
 
 ## 1. No tabs: division by zero
@@ -35,3 +35,10 @@ Reproduce them all on the original with the host tests (no Amiga needed):
 - **Result:** only `active >= n` was checked, so no tab is drawn as active.
 - **Fix:** `tabs_init()` sets any invalid `active` to 0. Still zero the struct:
   garbage that happens to be a valid index is kept.
+
+## 4. `tabs_draw()` changed the window's RastPort
+
+- **Reproduce:** `SetAPen(win->RPort, 3); tabs_draw(&t, win);` then draw a line.
+- **Result:** the line has the wrong pen. The draw mode and the pen position
+  are changed too.
+- **Fix:** it draws through a copy of the RastPort.

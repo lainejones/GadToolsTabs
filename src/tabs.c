@@ -110,7 +110,8 @@ int tabs_hit(const struct Tabs *t, UWORD id)
 
 void tabs_draw(struct Tabs *t, struct Window *win)
 {
-    struct RastPort *rp = win->RPort;
+    /* a copy: the program's pens and mode stay its own */
+    struct RastPort copy = *win->RPort, *rp = &copy;
     struct DrawInfo *dri;
     UWORD shine = 2, shadow = 1, text = 1, hitext = 2, back = 0;
     WORD base = t->y + t->h - 1;

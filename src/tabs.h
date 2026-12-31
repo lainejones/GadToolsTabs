@@ -81,7 +81,8 @@ void  tabs_init(struct Tabs *t, struct RastPort *rp, const char **labels, int n,
 /* Add the click gadgets to the window, remove them again. */
 void  tabs_add(struct Tabs *t, struct Window *win);
 void  tabs_remove(struct Tabs *t, struct Window *win);
-/* Draw the row (and the top edge of the page under it). */
+/* Draw the row (and the top edge of the page under it). Leaves the window's
+ * RastPort as it was. */
 void  tabs_draw(struct Tabs *t, struct Window *win);
 /* GadgetID -> tab index, or -1 if it is not one of ours */
 int   tabs_hit(const struct Tabs *t, UWORD id);

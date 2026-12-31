@@ -149,11 +149,22 @@ static int test_bad_active(void)        /* bug 3 */
     CHECK(t.active == 2);
     return 0;
 }
+static int test_state_kept(void)        /* bug 4 */
+{
+    rport.FgPen = 3; rport.DrawMode = 2;
+    Move(&rport, 50, 30);
+    tabs_init(&t, &rport, labels, 4, 100, 4, 2, 280);
+    tabs_draw(&t, &win);
+    CHECK(rport.FgPen == 3 && rport.DrawMode == 2);
+    CHECK(rport.cp_x == 50 && rport.cp_y == 30);
+    return 0;
+}
 static const struct { const char *name; int (*fn)(void); } tests[] = {
     { "a normal row", test_normal },
     { "no tabs at all", test_no_tabs },
     { "labels wider than the row", test_too_narrow },
     { "active out of range", test_bad_active },
+    { "the window's RastPort is kept", test_state_kept },
 };
 
 int main(int argc, char **argv)
